@@ -1,0 +1,26 @@
+{
+  "//": "Example Claude Code settings for the Coniunctio harness. Copy the hooks into your own .claude/settings.json. The hooks are inert unless .claude/harness-gates.json has {\"enabled\": true}.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)/scripts/harness-gates/verification_gate.py\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)/scripts/harness-gates/session_gate.py\""
+          }
+        ]
+      }
+    ]
+  }
+}
