@@ -3,6 +3,55 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project aims to follow semantic versioning.
 
+## [0.4.0] — 2026-07-27
+
+**The complete-harness release.** Release 1 shipped the gate machinery alone. The maintainer's bar
+for this repository is twofold — complete enough that other minds can critique the *real* system,
+and useful enough that someone with no harness at all is genuinely helped by pulling it — and one
+release of gates met neither half fully. This release ships the rest of the proven system.
+
+### Added
+- **The message bus** (`scripts/bus/`) — several AI seats, one file-backed mailbox: git-versioned
+  markdown messages, atomic delivery, turn control that downgrades instead of destroying speech,
+  per-project seat identity from a *launch argument* (impersonation and header-forging both
+  live-proven and regression-tested), an untrusted-content fence on every body, write-time secret
+  scrubbing with recorded redaction counts, and flood ceilings. 50 unit tests; a dependency-free
+  two-seat round trip is in the README. Includes the MCP server, the local-model seat driver
+  (LM Studio / Ollama), and the cross-project identity proof.
+- **The knowledge commons** (`scripts/commons/`) — shared recall across seats and projects. Write
+  capability is a launch-argument permission scope; everything a seat writes lands in a
+  nonce-fenced quarantine; there is deliberately **no promote() to exploit** (asserted by test);
+  entries carry verified-dates and are returned `stale` rather than silently trusted. 39 tests
+  against a throwaway vault, plus an MCP acceptance proof.
+- **The loop layer** — `scripts/qas/verify.py`, the mechanical done-verifier (nine checks, one
+  exit code; honest `NEEDS-OWNER` for judgment items — 14 mutation cases); the machine-drainable
+  **away-queue** schema (`docs/status/away-queue.example.json` + validator + 8 mutation cases);
+  **structured traces** (`scripts/trace/`) with OTel GenAI names that refuse message content at
+  the type level.
+- **The prompt guard** (`scripts/prompt-guard/`) — blocks secret-bearing prompts and secret-file
+  reads locally, before transmission. Known-value matching (patterns alone measured 8.8% against
+  real credentials), a 1,800-case benchmark, and a mutation suite now portable to any machine.
+  Its mid-turn blind spot is documented flat, not hidden.
+- **The consistency check** (`scripts/check-harness.py`) — placeholder/registry/rule-integrity
+  checks that skip gracefully where a pattern isn't adopted, **plus the verdict-vocabulary drift
+  check**: every verdict a gate producer can write must be one the session watchdog counts
+  (4 mutation cases). Porting it here immediately caught a real drift — `disabled` verdicts were
+  being logged and never counted; the watchdog now counts them.
+- **The learning plumbing** (`learning-system/`: `scrub.py`, `config.py`, `rag.py`) that the bus,
+  commons, and guard genuinely import — the scrubber's patterns are the measured-miss set from
+  the benchmark above. The private corpus (the vault's contents) does not and will not ship.
+- **Examples over values:** `model-roles.example.json` (the role-not-model rule: code names a
+  ROLE; exactly one file resolves it to a model id), `.claude/qas-verify.json` pre-filled with
+  every suite in this repository, `docs/status/away-queue.example.json` with fictional items.
+
+### Changed
+- README rewritten around the full system: plain-language section first for each piece (bus,
+  commons, loop layer, guard), runnable commands throughout, limits stated flat.
+- The session watchdog counts `disabled` verdicts (see above) — a committed gate opt-out is
+  legal but now visible, never silent.
+- `check-harness.py` checks skip (rather than fail) on trees that haven't adopted local models
+  or the rule registry — so it runs clean out of the box here.
+
 ## [0.3.0] — 2026-07-27
 
 **Release 1 as it should have shipped.** The 0.2.0 build below was held before publication: a

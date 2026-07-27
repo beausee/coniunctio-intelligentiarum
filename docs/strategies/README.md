@@ -7,7 +7,8 @@
 
 **Auto-recall (you don't have to remember to look).** The `SessionStart` hook
 (`scripts/harness-gates/session_gate.py`) builds a tiny index from these cards' `name`/`trigger` and
-injects it every session — the faint always-present latticework. Pull the full card (Read it) only when a trigger matches. *Inject small, pull big* (the recall stack, one layer up).
+injects it every session — the faint always-present latticework. Pull the full card (Read / `rag.py
+query`) only when a trigger matches. *Inject small, pull big* (the recall stack, one layer up).
 
 **Select explicitly (the model-native inversion of human intuition).** At problem intake, name the
 candidate strategies, the problem-signature, and pick the best-fit *with a reason*. Breadth + written

@@ -1,0 +1,20 @@
+{
+ "_readme": "PROJECT VALUES for scripts/qas/verify.py (the mechanical done-verifier). The script is harness MECHANISM and is shared; THIS file is a project value — yours to edit, and a template sync must never overwrite it. validation = the suites that must exit 0 before 'done' may be claimed IN YOUR PROJECT: the list below covers every suite shipped in this repository so the verifier works out of the box — REPLACE/EXTEND it with your project's own build, test and lint commands. golden_command: your AI-pipeline golden suite, run when a change touches ai_paths (null + touched paths => NEEDS-OWNER, honestly). not_applicable: checks that genuinely do not apply (e.g. 'ui' for a project with no client app).",
+ "validation": [
+  {"name": "gate", "cmd": ["python3", "scripts/harness-gates/gate_test.py"], "timeout": 180},
+  {"name": "commit-gate", "cmd": ["python3", "scripts/harness-gates/commit_gate_test.py"], "timeout": 300},
+  {"name": "push-gate", "cmd": ["python3", "scripts/harness-gates/push_gate_test.py"], "timeout": 300},
+  {"name": "bus-core", "cmd": ["python3", "scripts/bus/test_core.py"], "timeout": 120},
+  {"name": "commons-core", "cmd": ["python3", "scripts/commons/test_core.py"], "timeout": 120},
+  {"name": "qas-verify-self", "cmd": ["python3", "scripts/qas/verify_test.py"], "timeout": 300},
+  {"name": "trace", "cmd": ["python3", "scripts/trace/trace_test.py"], "timeout": 60},
+  {"name": "away-queue", "cmd": ["python3", "scripts/harness-gates/away_queue_test.py"], "timeout": 60},
+  {"name": "verdict-vocab", "cmd": ["python3", "scripts/harness-gates/verdict_vocab_test.py"], "timeout": 60},
+  {"name": "prompt-guard", "cmd": ["python3", "scripts/prompt-guard/prompt_guard.py", "selftest"], "timeout": 60}
+ ],
+ "golden_command": null,
+ "ai_paths": [],
+ "not_applicable": ["ui"],
+ "record_max_age_days": 3,
+ "significant_files": 6
+}

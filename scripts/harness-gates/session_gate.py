@@ -249,6 +249,11 @@ def _gate_health(root: Path) -> str:
         # BLOCKED" (fail_closed), FAIL-OPEN means "broke and let an UNEXAMINED commit through".
         # Old log lines that logged fail-open allows as ERROR still count as errors — accepted.
         failopen = sum(1 for ln in lines if "\tFAIL-OPEN\t" in ln)
+        # V_DISABLED: a committed opt-out is legal but must never be invisible — an uncounted
+        # verdict is the 'block' vs 'BLOCKED' seam again (caught by check_verdict_vocab, 2026-07-27:
+        # commit_gate.py had been logging `disabled` since the opt-out gating landed and no counter
+        # existed here). Keep in sync with verification_gate.py's V_* block.
+        disabled = sum(1 for ln in lines if "\tdisabled\t" in ln)
         # Override/record are self-satisfiable escape hatches (by design); surfacing their COUNT is
         # what makes that tolerable — "who watches the watchman" only works if abuse is visible.
         flags = []
@@ -258,6 +263,8 @@ def _gate_health(root: Path) -> str:
             flags.append(f"overrides: {overrides}")
         if failopen:
             flags.append(f"fail-open: {failopen}")
+        if disabled:
+            flags.append(f"gate-disabled commits: {disabled}")
         note = f"  ({', '.join(flags)})" if flags else ""
         warn = "  ⚠️ review override usage" if overrides and overrides * 2 >= len(lines) else ""
         # A fail-open is not an escape hatch someone chose — it is a commit nobody examined.
@@ -314,7 +321,7 @@ def _strategy_index(root: Path) -> str:
             "(the strategy-repertoire design note) ===\n"
             "At intake, name the candidate strategies + choose one with a reason. Pull the full card "
             "on match:\n"
-            "  Read docs/strategies/<name>.md")
+            "  Read docs/strategies/<name>.md   ·   python3 learning-system/rag.py query \"<problem>\"")
     tail = "After solving a non-trivial problem, bank the method as a new card in docs/strategies/."
     return "\n".join([head, *rows, tail])
 

@@ -51,7 +51,7 @@ GOTCHAS — read before changing
     checks it lists were truly run — that needs an independent record of execution and cannot be
     settled from inside the committing process. See README.md.
   * NEVER prints file contents or diffs; the log carries verdict + counts + matched pattern NAMES only.
-  * stdlib only, portable (any python3) — same house style as any additional guard scripts.
+  * stdlib only, portable (any python3) — same house style as scripts/prompt-guard/.
 """
 from __future__ import annotations
 

@@ -12,7 +12,9 @@
 #     guarantee. Extend PATTERNS with your providers' key shapes when you adopt this harness if needed;
 #     never fix a false positive by weakening a real pattern — exempt the file instead.
 #   - EXEMPT files may contain pattern-shaped text BY DESIGN: *.example placeholders, this
-#     script (it IS the patterns), lockfiles (long integrity hashes).
+#     script (it IS the patterns), learning-system/scrub.py (its self-test fixtures are
+#     deliberately secret-shaped), the prompt-guard and its benchmark (same reason), the bus
+#     test suite (proves scrub-on-write with fake credentials), lockfiles (integrity hashes).
 #   - Keep in sync with: SECURITY.md (the policy), .gitignore (BLOCKED_PATHS mirrors its secret globs).
 #
 # USAGE:
@@ -37,9 +39,9 @@ PATTERNS=(
 # Filenames that must never be tracked, even if content looks clean (mirrors .gitignore's
 # secret globs: .env*, secrets/ dirs, *.secrets*, secrets.config).
 BLOCKED_PATHS='(^|/)(\.env(\..+)?|[^/]*\.secrets[^/]*|secrets\.config)$|(^|/)secrets/'
-# Files allowed to contain pattern-like text (placeholders / the scanner itself / lockfiles).
-# Add your own here when a file is pattern-shaped BY DESIGN — never by weakening a pattern.
-EXEMPT='(\.example$|secret-scan\.sh$|package-lock\.json$)'
+# Files allowed to contain pattern-like text (placeholders / the scanner itself / lockfiles /
+# the PII-scrubber whose TEST FIXTURES are deliberately secret-shaped).
+EXEMPT='(\.example$|secret-scan\.sh$|package-lock\.json$|learning-system/scrub\.py$|scripts/bus/test_core\.py$|scripts/prompt-guard/(prompt_guard|bench)\.py$)'
 
 mode="${1:-}"
 joined="$(IFS='|'; echo "${PATTERNS[*]}")"
