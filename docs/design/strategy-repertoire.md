@@ -22,8 +22,8 @@ instinct — rebuilt in a form an AI can actually run.
    an agent's strength is the inverse — it can hold *all* candidates as text and score each against the
    problem in the open, which also leaves an evidence trail for free.
 
-**Capture is soft first.** After a non-trivial problem, the method is banked with a `/capture-strategy`
-helper; a session watchdog makes a *stale* repertoire visible rather than blocking. Harden to a
+**Capture is soft first.** After a non-trivial problem, the method is banked as a new card in
+`docs/strategies/`; a session watchdog makes a *stale* repertoire visible rather than blocking. Harden to a
 required artifact only if the log shows capture is being skipped — build soft, prove it's un-annoying,
 then harden.
 

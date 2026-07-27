@@ -17,11 +17,13 @@ your project.
 ## Strategy select (at intake)
 Consult the strategy index injected at session start (cards in [`docs/strategies/`](docs/strategies/)).
 Name the candidate strategies, the problem-signature, and pick the best-fit **with a reason** — don't
-re-derive the method. After solving a non-trivial problem, run `/capture-strategy`.
+re-derive the method. After solving a non-trivial problem, **bank the method** as a new card in
+`docs/strategies/` (copy an existing card's frontmatter shape) so the next session inherits it.
 
 ## Gates
-- **Verification gate** — a risk-triggering commit requires an evidence record; enforced by an
-  unskippable hook (`scripts/harness-gates/verification_gate.py`).
+- **Verification gate** — a risk-triggering commit requires an evidence record **bound to the diff**;
+  enforced by a git `commit-msg` hook (`scripts/harness-gates/commit_gate.py`, wired via
+  `core.hooksPath` → `scripts/git-hooks/`). Record shape: `docs/status/verification/example.json`.
 - **Security gate** — required on any **risk trigger**: auth, secrets/env, access-control,
   schema/migrations, dependencies, deploy, or anything touching sensitive data.
 - **Human gate** — the human owns merge, deploy, production changes, and anything irreversible.

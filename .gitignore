@@ -15,5 +15,7 @@ __pycache__/
 .DS_Store
 
 # --- Local harness state (not for the shared repo) --------------------------
-# The verification gate's runtime log and per-commit evidence records are local.
+# ONLY the gate's append-only runtime log is local. Verification RECORDS under
+# docs/status/verification/ must be COMMITTED — the gate reads them from the git index, so
+# ignoring that directory silently removes the only non-override way past the gate.
 docs/status/verification-gate.log

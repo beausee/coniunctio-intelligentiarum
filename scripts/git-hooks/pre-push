@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# pre-push — two tripwires for outgoing commits, because push is the last local boundary
+# (remote hosts cache pushed data indefinitely):
+#   1. SECRETS: scripts/secret-scan.sh over the outgoing range (policy: SECURITY.md).
+#   2. VERIFICATION RE-SCAN (D30, 2026-07-27): scripts/harness-gates/push_gate.py re-applies the
+#      commit gate's rules to each outgoing commit. Git runs commit-msg for `git commit` ONLY —
+#      cherry-pick, revert, rebase and `git am` commit without it, and a commit replacing the
+#      commit-msg shim disarms it for that very commit. Push is the one place all of those are
+#      re-checkable at once.
+# NOTE: push itself stays owner-gated (human gate) — these hooks only guarantee an approved push
+# can't leak a secret or carry unvouched risk history. Absent tools = warned gap, never a bricked
+# push (same contract as commit-msg / pre-commit).
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+if [ ! -x "$root/scripts/secret-scan.sh" ]; then
+  echo "⚠️  secret-scan.sh missing/unreadable — outgoing secret tripwire NOT active for this push" >&2
+  exit 0
+fi
+gate="$root/scripts/harness-gates/push_gate.py"
+zero="0000000000000000000000000000000000000000"
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue          # deleting a remote ref — nothing outgoing
+  if [ "$remote_sha" = "$zero" ]; then            # new remote branch — scan since the fork point
+    range_from="$(git merge-base HEAD origin/main 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1)"
+  else
+    range_from="$remote_sha"
+  fi
+  "$root/scripts/secret-scan.sh" range "$range_from" "$local_sha"
+  if [ -r "$gate" ]; then python3 "$gate" "$range_from" "$local_sha"; fi
+done
+exit 0

@@ -17,9 +17,16 @@ import json
 import subprocess
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parent / "verification_gate.py"
+
+
+def _today() -> str:
+    """Today, ISO. The gate rejects records older than record_max_age_days, so fixtures that
+    are SUPPOSED to pass must be dated now — hardcoding a date would rot the suite."""
+    return date.today().isoformat()
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -76,9 +83,61 @@ def main() -> None:
         vdir = repo / "docs" / "status" / "verification"
         vdir.mkdir(parents=True, exist_ok=True)
         (vdir / "hook.json").write_text(json.dumps(
-            {"diff": "wire the gate hook", "checks": ["security-gate"], "evidence": "gate_test.py"}))
+            {"diff": "wire the gate hook in .claude/settings.json", "checks": ["security-gate"],
+             "evidence": "gate_test.py", "date": _today()}))
         _git(repo, "add", "-A")
-        check("risk commit WITH record passes", _run_gate(repo, 'git commit -m "wire hook"'), 0)
+        check("risk commit WITH a BOUND record passes", _run_gate(repo, 'git commit -m "wire hook"'), 0)
+
+    # ---- anti-rubber-stamp binding (closed 2026-07-25) -------------------------------------
+    # v1 accepted any well-formed record for any diff. These four cases are the difference
+    # between evidence and paperwork; the first is the exact shape that used to sail through.
+    with tempfile.TemporaryDirectory() as d3a:
+        repo = _make_repo(Path(d3a))
+        (repo / ".claude" / "settings.json").write_text("{}\n")
+        vdir = repo / "docs" / "status" / "verification"
+        vdir.mkdir(parents=True, exist_ok=True)
+        (vdir / "other.json").write_text(json.dumps(
+            {"diff": "an entirely different piece of work", "checks": ["ran the suite"],
+             "evidence": "pytest", "date": _today()}))
+        _git(repo, "add", "-A")
+        check("RUBBER STAMP: well-formed record that never names the risk file is BLOCKED",
+              _run_gate(repo, 'git commit -m "wire hook"'), 2)
+
+    with tempfile.TemporaryDirectory() as d3b:
+        repo = _make_repo(Path(d3b))
+        (repo / ".claude" / "settings.json").write_text("{}\n")
+        vdir = repo / "docs" / "status" / "verification"
+        vdir.mkdir(parents=True, exist_ok=True)
+        (vdir / "stale.json").write_text(json.dumps(
+            {"diff": "covers .claude/settings.json", "checks": ["security-gate"],
+             "evidence": "gate_test.py", "date": "2020-01-01"}))
+        _git(repo, "add", "-A")
+        check("STALE: a record dated long ago cannot vouch for today's diff",
+              _run_gate(repo, 'git commit -m "wire hook"'), 2)
+
+    with tempfile.TemporaryDirectory() as d3c:
+        repo = _make_repo(Path(d3c))
+        (repo / ".claude" / "settings.json").write_text("{}\n")
+        vdir = repo / "docs" / "status" / "verification"
+        vdir.mkdir(parents=True, exist_ok=True)
+        (vdir / "noev.json").write_text(json.dumps(
+            {"diff": "covers .claude/settings.json", "checks": ["looks fine"],
+             "evidence": "", "date": _today()}))
+        _git(repo, "add", "-A")
+        check("NO EVIDENCE: a record that names no command it ran is BLOCKED",
+              _run_gate(repo, 'git commit -m "wire hook"'), 2)
+
+    with tempfile.TemporaryDirectory() as d3d:
+        repo = _make_repo(Path(d3d))
+        (repo / ".claude" / "settings.json").write_text("{}\n")
+        vdir = repo / "docs" / "status" / "verification"
+        vdir.mkdir(parents=True, exist_ok=True)
+        (vdir / "base.json").write_text(json.dumps(
+            {"diff": "reviewed settings.json by basename", "checks": ["security-gate"],
+             "evidence": "gate_test.py", "date": _today()}))
+        _git(repo, "add", "-A")
+        check("BASENAME is enough — a record need not repeat full paths",
+              _run_gate(repo, 'git commit -m "wire hook"'), 0)
 
     with tempfile.TemporaryDirectory() as d4:
         repo = _make_repo(Path(d4))
@@ -115,7 +174,7 @@ def main() -> None:
         (repo / "secrets" / "p.env").write_text("A=1\n")
         _git(repo, "add", "-A"); _git(repo, "commit", "-q", "-m", "add secret")
         (repo / "secrets" / "p.env").write_text("A=2\n")  # modify, do NOT stage
-        check("git commit <pathspec> (unstaged) is caught (F1)",
+        check("git commit <pathspec> (unstaged) is caught (hardening case)",
               _run_gate(repo, 'git commit -m "tweak" secrets/p.env'), 2)
 
     with tempfile.TemporaryDirectory() as d9:
@@ -165,6 +224,29 @@ def main() -> None:
         (repo / "notes.txt").write_text("x\n"); _git(repo, "add", "notes.txt")
         check("F2 no false-block: git ci (alias) with only clean files passes",
               _run_gate(repo, 'git ci -m "docs"'), 0)
+
+    # --- Neighbour-flag bleed (found in real use) ---
+    # The help/dry-run exclusion scanned the WHOLE token list, so an unrelated command in the same
+    # compound could speak for the commit: `git commit -m x && du -h .git` read as `git commit -h`
+    # and took the not-a-commit path — silently, unlogged. These cases assert the SHELL's behaviour
+    # rather than the design's assumptions, which is precisely why the previous suite stayed green
+    # while the bypass was live (docs/design/why-tests-pass-but-tools-are-weak.md).
+    with tempfile.TemporaryDirectory() as d16:
+        repo = _make_repo(Path(d16))
+        (repo / ".env").write_text("SECRET=x\n")          # risk-triggering file, no record
+        _git(repo, "add", "-A")
+        check("neighbour -h must NOT disarm the gate (git commit ... && du -h .git)",
+              _run_gate(repo, 'git commit -m "x" && du -h .git'), 2)
+        check("neighbour -h in a second form (... && ls -h)",
+              _run_gate(repo, 'git commit -m "x" && ls -h'), 2)
+
+    with tempfile.TemporaryDirectory() as d17:
+        repo = _make_repo(Path(d17))
+        (repo / "notes.txt").write_text("x\n"); _git(repo, "add", "notes.txt")
+        check("a REAL `git commit -h` is still excluded (no false block)",
+              _run_gate(repo, "git commit -h"), 0)
+        check("a REAL --dry-run is still excluded (no false block)",
+              _run_gate(repo, 'git commit --dry-run -m "x"'), 0)
 
     print("\nverification gate — proof run")
     print("-" * 52)

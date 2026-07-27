@@ -3,6 +3,23 @@
 Thank you for wanting to make the union stronger. This project grows by more minds on it — see the
 invitation in the [README](README.md#an-invitation--help-it-grow).
 
+## Where changes land — the two repositories
+
+Coniunctio is developed in a **private canonical harness** and published here as a **generated
+artifact**: each release is produced from the canonical source — scrubbed, gate-checked, and pushed
+as a fresh snapshot. Nothing in this repository is hand-edited in place. What that means for a
+contribution, stated plainly so nothing surprises you:
+
+- **Your pull request improves the public artifact.** It is reviewed here, merged here, and credited
+  here — the public repository is a real project, not a mirror you can't touch.
+- **The canonical harness adopts a contribution only after the maintainer's review** finds it better
+  than what the canonical has — the same adopt-and-improve discipline the harness applies to any
+  prior art. Nothing flows from public to canonical automatically, and no external change executes
+  anywhere private before that human review. (These hooks run inside their adopters' repositories —
+  this posture is a security boundary, not a formality.)
+- **An adopted change ships back out in the next generated release.** If a release supersedes the file
+  your PR touched, the maintainer reconciles — adopted improvements are not lost.
+
 ## The flow
 
 1. **Open an issue first** for anything non-trivial — describe the problem, or the mechanism you'd add.
@@ -14,13 +31,33 @@ invitation in the [README](README.md#an-invitation--help-it-grow).
    [Contributor License Agreement](CLA.md) so your contribution can be safely maintained and
    relicensed if the project's license ever needs to evolve.
 
+## Heads-up: the gate will block your first commit — here's how to pass it
+
+This repository gates its own hooks. A commit touching `scripts/harness-gates/`, `.claude/`, or
+anything else risk-triggering is blocked unless it carries a **verification record** that binds to
+your diff. That is the mechanism working, not a bug — and it takes one file to satisfy.
+
+Copy [`docs/status/verification/example.json`](docs/status/verification/example.json) to
+`docs/status/verification/<your-change>.json`, fill it in, and **stage it in the same commit**:
+
+| Field | What it must contain |
+|---|---|
+| `diff` / `files` | Every risk-triggering path in your commit, named. The gate checks each one appears. |
+| `checks` | What you actually ran (non-empty). |
+| `evidence` | The output or a pointer to it (non-empty — an empty record is a rubber stamp, and is rejected). |
+| `date` | ISO date, within `record_max_age_days` (default 3) — evidence is written *for* a change. |
+
+Records are read from the git **index**, so stage the final version; repairing the file on disk after
+staging does not count. If the gate is simply wrong for your change, put `[gate-ok: your reason]` in
+the commit message — it's the deliberate escape hatch, and it's logged so its use stays visible.
+
 ## What makes a good change
 
 - **A mechanism beats a rule.** If your improvement is enforcement, prefer something structural over a
   stronger prohibition. (This is the whole thesis — see [`docs/design/`](docs/design/).)
 - **Prove it.** Code changes to the hooks should keep `python3 scripts/harness-gates/gate_test.py`
-  green, and add a case when you add behavior. The test runs against a real throwaway git repo, not
-  mocks — please keep it that way.
+  and `python3 scripts/harness-gates/commit_gate_test.py` green, and add a case when you add
+  behavior. The tests run against a real throwaway git repo, not mocks — please keep it that way.
 - **Be honest about limits.** If something is weak or unfinished, say so in the docs. Honesty about
   edges is a feature here, not an embarrassment.
 - **No secrets, ever** — not in code, tests, commits, or issues.
