@@ -1,0 +1,39 @@
+{
+ "_readme": "EXAMPLE away-queue — copy to docs/status/away-queue.json to adopt the pattern. The away-queue is the durable, MACHINE-DRAINABLE execution queue: any promise or deferral spoken in a session is banked HERE the moment it is said, and every autonomous work block STARTS by reading this file and draining it top-down by rank, pivoting past blockers. SCHEMA (validated by check_away_queue in scripts/check-harness.py, mutation-tested by scripts/harness-gates/away_queue_test.py): every item carries actionable (bool — may an autonomous run take it), blocked_on (required when actionable=false: the machine-readable DO-NOT-ACT / needs-owner / other-repo reason), acceptance (required when actionable=true: how a drain run knows DONE — feeds scripts/qas/verify.py), gate (which gate applies before done, or null), plus rank (unique)/item/why. A drain run may act ONLY on actionable:true items and must honor gate before calling done. Completed items move to 'done' with the date — never deleted (non-destructive history). Every item below is FICTIONAL: it illustrates the schema, not any real project's queue.",
+ "updated": "2026-07-27",
+ "queue": [
+  {
+   "rank": 1,
+   "item": "Wire the commit gate into the example project's CI so a risk-triggering commit without a verification record fails the pipeline, not only the local hook.",
+   "why": "A contributor without the git hooks installed can currently merge ungated; CI is the backstop.",
+   "gate": null,
+   "actionable": true,
+   "blocked_on": null,
+   "acceptance": "A CI run on a branch that touches auth_helper.py with no verification record exits non-zero; the same branch with a binding record passes."
+  },
+  {
+   "rank": 2,
+   "item": "Choose the deploy target for the demo service (two candidate hosts, costs differ).",
+   "why": "Deploys and money are owner decisions — a seat must not settle this alone.",
+   "gate": "owner decision before any deploy config lands",
+   "actionable": false,
+   "blocked_on": "Needs the owner's choice between the two candidate hosts; do not act until it is recorded.",
+   "acceptance": null
+  },
+  {
+   "rank": 3,
+   "item": "Add a mutation case for the newest secret-scan pattern (the tilde-token shape).",
+   "why": "A pattern without a test that can fail reports safety it does not provide.",
+   "gate": null,
+   "actionable": true,
+   "blocked_on": null,
+   "acceptance": "scripts/secret-scan.sh blocks a fixture carrying the shape; removing the pattern makes the new case fail."
+  }
+ ],
+ "done": [
+  {
+   "date": "2026-07-20",
+   "item": "EXAMPLE completed item — adopted the away-queue pattern itself. Completed items move here with the date; they are never deleted."
+  }
+ ]
+}

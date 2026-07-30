@@ -1,0 +1,42 @@
+{
+  "_readme": "EXAMPLE role→model registry — copy to model-roles.json and fill the [SLOT] ids to adopt. THE RULE (name the role, not the model): code, docs and prompts name a ROLE (coder, reviewer, security…); exactly ONE file — this one — resolves a role to a concrete model id. Model ids go stale every few weeks; roles do not. An id written into N files is N edits every swap, and the missed ones do not merely fail — a stale id can make a local runtime cold-load a multi-GB model on every call. One registry, one edit, every caller follows. A consistency check should verify no other file hardcodes a model id (see check_model_id_scatter in the origin harness's check-harness.py).",
+  "orchestrator": {
+    "is": "the chef — plans, dispatches, integrates/verifies, runs the gates, decides",
+    "keeps_on_orchestrator": [
+      "architecture",
+      "integration",
+      "complex debugging",
+      "final edits",
+      "the gates (quality/security)",
+      "anything on a risk trigger"
+    ]
+  },
+  "local": {
+    "endpoint": "http://localhost:1234/v1",
+    "advisory_only": "Local models are ADVISORY — never the final authority on money, security, migrations, or deploys. The orchestrator integrates and verifies; always build and diff-review their code edits.",
+    "models": {
+      "coder": {
+        "id": "[CODER_MODEL_SLOT]",
+        "kind": "generator",
+        "why": "writes code/docs/tests/scaffolds from a clear spec"
+      },
+      "reasoner_plus": {
+        "id": "[REVIEWER_MODEL_SLOT]",
+        "kind": "critic",
+        "why": "daily-driver critic for review + planning"
+      },
+      "heavy": {
+        "id": "[SECURITY_MODEL_SLOT]",
+        "kind": "critic",
+        "why": "large reasoner for the security seat"
+      }
+    },
+    "roles": {
+      "coder": { "model": "coder", "purpose": "implementation / scaffolding from a clear spec" },
+      "test_writer": { "model": "coder", "purpose": "unit and integration tests from a clear spec" },
+      "reviewer": { "model": "reasoner_plus", "purpose": "first-pass code review — findings first, severity, file/line" },
+      "planner": { "model": "reasoner_plus", "purpose": "plan critique before building" },
+      "security": { "model": "heavy", "purpose": "risk-trigger review — auth, secrets, schema, deps, deploy" }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# pre-push — two tripwires for outgoing commits, because push is the last local boundary
+# (remote hosts cache pushed data indefinitely):
+#   1. SECRETS: scripts/secret-scan.sh over the outgoing range (policy: SECURITY.md).
+#   2. VERIFICATION RE-SCAN (D30, 2026-07-27): scripts/harness-gates/push_gate.py re-applies the
+#      commit gate's rules to each outgoing commit. Git runs commit-msg for `git commit` ONLY —
+#      cherry-pick, revert, rebase and `git am` commit without it, and a commit replacing the
+#      commit-msg shim disarms it for that very commit. Push is the one place all of those are
+#      re-checkable at once.
+# ...and one RITUAL step, which is not a tripwire at all:
+#   3. EVALUATOR MANIFEST REFRESH (ADR 0011 mechanism 2, offline half): rewrite the off-repo
+#      evaluator-set reference. Push is the owner-gated moment, so the refresh rides on the same
+#      human gate the reference's authority comes from. Declared in the ADR since it landed and
+#      NOT wired until now (security review M2, 2026-07-29) — an unwritten manifest means the
+#      SessionStart tripwire has no reference the moment `git fetch` fails, i.e. the offline half
+#      was documented, dormant and silently absent, which is the poka-yoke anti-pattern.
+# NOTE: push itself stays owner-gated (human gate) — these hooks only guarantee an approved push
+# can't leak a secret or carry unvouched risk history. Absent tools = warned gap, never a bricked
+# push (same contract as commit-msg / pre-commit).
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+if [ ! -x "$root/scripts/secret-scan.sh" ]; then
+  echo "⚠️  secret-scan.sh missing/unreadable — outgoing secret tripwire NOT active for this push" >&2
+  exit 0
+fi
+gate="$root/scripts/harness-gates/push_gate.py"
+zero="0000000000000000000000000000000000000000"
+# Which commit the evaluator manifest will attest to (see the block after the loop). Collected
+# INSIDE the loop because that is where git tells us what is actually being pushed; deleting refs
+# `continue` above, so they never become the attested rev.
+main_sha=""; last_sha=""
+while read -r _local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue          # deleting a remote ref — nothing outgoing
+  if [ "$remote_sha" = "$zero" ]; then            # new remote branch — scan since the fork point
+    range_from="$(git merge-base HEAD origin/main 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1)"
+  else
+    range_from="$remote_sha"
+  fi
+  "$root/scripts/secret-scan.sh" range "$range_from" "$local_sha"
+  if [ -r "$gate" ]; then python3 "$gate" "$range_from" "$local_sha"; fi
+  last_sha="$local_sha"
+  if [ "$remote_ref" = "refs/heads/main" ]; then main_sha="$local_sha"; fi
+done
+
+# ── ADR 0011: refresh the off-repo evaluator manifest ────────────────────────────────────────
+# Placed AFTER the loop, deliberately: once per push, not once per ref, and only on a push that
+# actually got past the secret scan (`set -e` aborts above otherwise) — a refused push must not
+# leave a new reference behind.
+#
+# WARN, NEVER BRICK. write_evaluator_manifest.py exits NONZERO BY DESIGN (no evaluator_set
+# declared, unwritable destination) so its ritual notices — and this hook runs under
+# `set -euo pipefail`, where an unguarded call would turn that deliberate loudness into a failed
+# push. The `if !` wrapper is what keeps the hook's stated contract above ("absent tools = warned
+# gap, never a bricked push"): the gap is announced on stderr and the push proceeds. The gap is
+# also self-announcing later — the tripwire prints the manifest's AGE every session, so a refresh
+# that stopped happening shows up as a number that keeps growing.
+#
+# --rev, NOT THE WORKING TREE — the first version of this block got that wrong and security
+# review F1 (2026-07-29) reproduced the cost: the writer hashed the worktree, so a tamper that was
+# never committed was absorbed into the reference at the next unrelated push, and the next offline
+# session printed "🔒 evaluator set: matches" over the tampered file. With no manifest at all that
+# same state had printed the honest "🚨 NO REFERENCE … UNVERIFIED" — the feature was a NET
+# REGRESSION until the manifest attested to a COMMIT. Now a live uncommitted tamper correctly
+# shows up as divergence against the manifest instead of disappearing into it.
+#
+# WHICH commit: the sha being pushed to refs/heads/main, else the LAST non-deleting ref in the
+# push. main is the branch the tripwire's strong reference (origin/main) uses, so attesting to
+# anything else when main is present would make the two references describe different histories.
+#
+# HONEST RESIDUAL: pre-push runs BEFORE the transfer, so `--dry-run` and a push the remote later
+# REJECTS still refresh the manifest. The artefact therefore means "a commit this seat made and
+# offered", not "a commit the remote accepted" — weaker than origin/main, which is why it stays
+# the fallback. It is no longer weaker than *nothing*, which is the part F1 was about.
+# (Also: the missing-scanner early-exit above returns before this point, so a repo without
+# secret-scan.sh gets no refresh either — a second reason the age line matters.)
+mani="$root/scripts/harness-gates/write_evaluator_manifest.py"
+rev="${main_sha:-$last_sha}"
+if [ -z "$rev" ]; then
+  echo "ℹ️  no outgoing commit on this push — evaluator manifest left as is (nothing to attest to)." >&2
+elif [ -r "$mani" ]; then
+  if ! python3 "$mani" --root "$root" --rev "$rev" >&2; then
+    echo "⚠️  evaluator manifest NOT refreshed (see above) — the tripwire's OFFLINE reference is" >&2
+    echo "    now stale/absent; sessions that cannot fetch origin/main will say so. Push proceeds." >&2
+  fi
+else
+  echo "⚠️  write_evaluator_manifest.py missing/unreadable — the evaluator tripwire's offline" >&2
+  echo "    reference (ADR 0011) will not be refreshed by this push." >&2
+fi
+exit 0

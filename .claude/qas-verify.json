@@ -1,0 +1,50 @@
+{
+ "_readme": "PROJECT VALUES for scripts/qas/verify.py (the mechanical done-verifier). The script is harness MECHANISM and is shared; THIS file is a project value — yours to edit, and a template sync must never overwrite it. validation = the suites that must exit 0 before 'done' may be claimed IN YOUR PROJECT: the list below covers every suite shipped in this repository so the verifier works out of the box — REPLACE/EXTEND it with your project's own build, test and lint commands. golden_command: your AI-pipeline golden suite, run when a change touches ai_paths (null + touched paths => NEEDS-OWNER, honestly). not_applicable: checks that genuinely do not apply (e.g. 'ui' for a project with no client app).",
+
+ "_validation_provenance": "Every command below was executed from a freshly built copy of this distribution and observed to exit 0 before being written here. READ THAT CLAIM NARROWLY — it is the weaker half of what matters. Observing exit 0 proves a command RUNS; it cannot distinguish 'verified' from 'verified nothing', which is the failure mode docs/strategies/no-unfalsifiable-confirmation.md (shipped here) exists to name. So the stronger half, checked case by case: the twelve mutation/behaviour suites below carry their own teeth — each one breaks its subject on purpose and asserts a case goes red — and their counts were read, not just their exit codes (23, 52, 16, 87, 8, 7, 19, 14, 11, 50, 39, 7). The thirteenth entry is different and is called out below. If you add a suite under scripts/, add it here in the same edit.",
+
+ "_check_harness_denominator": "HONEST NOTE on the 'check-harness --registries-only' entry: in THIS distribution it is close to a no-op, and it will stay that way until you adopt the patterns it checks. Of its twelve reported lines, TEN short-circuit on inputs the distribution deliberately does not ship, one is switched off by the flag itself, and one has real teeth — there is no model-roles.json (only the .example), no docs/harness/rule-owners.json, no docs/decisions/, no failure-class registry, no away-queue, no wired learning vault — and each one prints a '✓ … (or not adopted — skipped)' line that reads exactly like a pass. Demonstrated: planting a citation of a non-existent decision record AND a hardcoded model id into a scanned file changes nothing, verdict PASS, exit 0. Exactly one check has a live denominator here — the verdict-vocabulary drift check — and it does have teeth (renaming a verdict in scripts/qas/verify.py turns it red). It is listed first because it becomes genuinely load-bearing as you adopt those patterns, not because it is proving much on day one.",
+
+ "_deliberately_absent": "SIX shipped commands are not in the list. The count is stated because it keeps getting stated wrong: one draft of this file said 'two' when it was seven, and the correction said 'seven' when it was six — the correction had counted the secret scanner as an exclusion in the same breath as adding it to validation. Both errors were caught by review, not by anything mechanical, which is the honest status of this key. (1) scripts/prompt-guard/real_shapes_test.py measures the guard against the credential files of the machine it runs on (secrets/, .env). With no such files it prints 'no parseable credential assignments found' and exits 0 — a pass that measured NOTHING, because zero findings and zero coverage are indistinguishable in its exit code. Add it once your project has real credential files, and read its printed denominator, not its exit status. (2) 'prompt_guard.py selftest' — a smoke check that mutation_test.py supersedes; omitted as redundant, not as unproven. (3) scripts/prompt-guard/bench.py — a 1,800-case measurement tool, not a pass/fail gate. (4,5,6) scripts/bus/verify_roundtrip.py, scripts/bus/verify_cross_project.py, scripts/commons/verify_commons_mcp.py — acceptance harnesses that need the 'mcp' package and a live endpoint; they raise ModuleNotFoundError without it, so they are run by hand once that is set up rather than by the done-verifier.",
+
+ "validation": [
+  {"//": "Structural check first, in --registries-only mode: the full check-harness.py also scans for unfilled template placeholders, which an unadopted tree legitimately fails by design. Every other check runs and skips gracefully over whatever this project has not adopted yet.",
+   "name": "check-harness --registries-only",
+   "cmd": ["python3", "scripts/check-harness.py", "--registries-only"], "timeout": 120},
+
+  {"//": "The enforcement layer: the verification, commit and pre-push gates. commit-gate is the slowest suite here (~43s observed — it builds a throwaway git repo per case), hence the wide timeout. Timeouts are ~3-5x observed wall time so a slow machine cannot manufacture a red.",
+   "name": "gate", "cmd": ["python3", "scripts/harness-gates/gate_test.py"], "timeout": 120},
+  {"name": "commit-gate", "cmd": ["python3", "scripts/harness-gates/commit_gate_test.py"], "timeout": 300},
+  {"name": "push-gate", "cmd": ["python3", "scripts/harness-gates/push_gate_test.py"], "timeout": 180},
+
+  {"//": "The evaluator tripwire: does this session's copy of the checkers still match a reference the session itself cannot move? ~47s observed — it builds a real bare remote per case. The code it covers shipped in the previous release with no suite at all.",
+   "name": "evaluator-tripwire",
+   "cmd": ["python3", "scripts/harness-gates/evaluator_tripwire_test.py"], "timeout": 240},
+
+  {"//": "Registry and vocabulary integrity — the tables the gates above read. If these rot, every gate reports on a corpus nobody checked.",
+   "name": "verdict-vocab", "cmd": ["python3", "scripts/harness-gates/verdict_vocab_test.py"], "timeout": 60},
+  {"name": "away-queue", "cmd": ["python3", "scripts/harness-gates/away_queue_test.py"], "timeout": 60},
+  {"//": "Executed teeth for three of check-harness.py's own checks: each mutation proves the check can still FAIL. Who verifies the verifier.",
+   "name": "check-teeth", "cmd": ["python3", "scripts/harness-gates/check_teeth_test.py"], "timeout": 120},
+
+  {"//": "The loop layer: the done-verifier's own mutation suite, plus structured traces. verify_test.py is listed deliberately and is never recursive — it drives verify.py only inside throwaway temp repos whose config runs a no-op.",
+   "name": "qas-verify-self", "cmd": ["python3", "scripts/qas/verify_test.py"], "timeout": 120},
+  {"name": "trace", "cmd": ["python3", "scripts/trace/trace_test.py"], "timeout": 60},
+
+  {"//": "Message bus and knowledge commons cores — the multi-seat transport.",
+   "name": "bus-core", "cmd": ["python3", "scripts/bus/test_core.py"], "timeout": 120},
+  {"name": "commons-core", "cmd": ["python3", "scripts/commons/test_core.py"], "timeout": 120},
+
+  {"//": "Pre-send secret guard: mutation_test proves each redaction rule can still fail. See _deliberately_absent for the guard commands that are not here.",
+   "name": "prompt-guard", "cmd": ["python3", "scripts/prompt-guard/mutation_test.py"], "timeout": 60},
+
+  {"//": "The commit/push-boundary secret scanner, in audit mode over every tracked file. SECURITY.md names it as a control and two shipped git hooks invoke it, yet it shipped with no suite and no entry here — a control nothing exercised. It has no mutation suite even now (its own comment refers to a self-test that is not part of this distribution), so this entry is a live-fire check rather than a proof of teeth: it exits 0 on a clean tree and 1 on a planted credential, both verified. Requires a git repo with tracked files.",
+   "name": "secret-scan", "cmd": ["bash", "scripts/secret-scan.sh", "tracked"], "timeout": 120}
+ ],
+
+ "golden_command": null,
+ "ai_paths": [],
+ "not_applicable": ["ui"],
+ "record_max_age_days": 3,
+ "significant_files": 6
+}

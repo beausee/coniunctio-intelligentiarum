@@ -1,0 +1,28 @@
+# --- Secrets (never commit) -------------------------------------------------
+.env
+.env.*
+!.env.example
+secrets/
+*.secrets*
+**/secrets.config
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.pyc
+.venv/
+
+# --- OS / editor ------------------------------------------------------------
+.DS_Store
+
+# --- Local harness state (not for the shared repo) --------------------------
+# These are the paths the shipped tools WRITE while they run. Verification RECORDS under
+# docs/status/verification/ are deliberately NOT here — they must be COMMITTED, because the gate
+# reads them from the git index, so ignoring that directory would silently remove the only
+# non-override way past the gate.
+docs/status/verification-gate.log
+# The prompt guard's append-only audit log and the trace stream's monthly shards. Both are local
+# runtime state about THIS machine's sessions. They are listed because they were found committed
+# into a release candidate: the release process runs the suites inside the built tree, and these two
+# were the paths that survived into the packaged artifact when nothing re-checked it afterwards.
+docs/status/prompt-guard.log
+docs/status/traces/
