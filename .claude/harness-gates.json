@@ -1,0 +1,10 @@
+{
+  "//": "Per-project opt-in for the Coniunctio harness gates. PRESENCE of this file with enabled=true activates the hooks in THIS project; remove it or set enabled=false to decline. Globally present, locally declinable.",
+  "enabled": true,
+  "//verification_dir": "Where a commit's evidence record lives; a risk-triggering commit passes if it includes a well-formed record here.",
+  "verification_dir": "docs/status/verification",
+  "//override_tag_regex": "A deliberate, greppable escape hatch in a commit -m message when you've verified by other means.",
+  "override_tag_regex": "\\[gate-ok:[^\\]]+\\]",
+  "//fail_closed": "false = a gate bug ALLOWS the commit (loud warning + watchdog flag); true = block on error. A process gate is a seatbelt, so the default is fail-open-loud.",
+  "fail_closed": false
+}

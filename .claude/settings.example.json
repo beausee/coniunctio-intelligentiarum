@@ -1,0 +1,37 @@
+{
+  "//": "Example Claude Code settings for the Coniunctio harness. Copy the hooks into your own .claude/settings.json. The hooks are inert unless .claude/harness-gates.json has {\"enabled\": true}.",
+
+  "//permissions": "The evaluator tripwire's mechanism 1. Every path you declare in `evaluator_set` needs BOTH an Edit(...) and a Write(...) entry here — check-harness.py fails when the declaration and this list disagree, in either direction, so they cannot drift apart. Replace the examples with your own declared paths. Remember what this buys: a prompt when a judge is edited THROUGH the editing tools. A shell command writes the same file without asking, which is why the tripwire's second mechanism exists and why this list is never treated as a boundary.",
+  "permissions": {
+    "ask": [
+      "Edit(scripts/harness-gates/**)",
+      "Write(scripts/harness-gates/**)",
+      "Edit(scripts/secret-scan.sh)",
+      "Write(scripts/secret-scan.sh)"
+    ]
+  },
+
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)/scripts/harness-gates/verification_gate.py\""
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)/scripts/harness-gates/session_gate.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

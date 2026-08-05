@@ -1,0 +1,16 @@
+{
+  "//": "EXAMPLE verification record — copy this file, then FILL IN every field. The gate BINDS it to your diff: every risk-triggering path in the commit must be named somewhere in this record, `checks` and `evidence` must be non-empty, `failure_class` and `expectation` must be present where those mechanisms are adopted, and `date` must be today (within record_max_age_days, default 3). GOTCHA: `failure_class` and `expectation` are free prose about the change, so neither COUNTS as naming a file — put the paths in `diff` or `files`. Records are read from the git INDEX, so stage the final version. Schema + rules: scripts/harness-gates/README.md.",
+  "//date": "Ships as the literal placeholder YYYY-MM-DD so this example can never rot into a stale-but-real-looking date. Unfilled, the gate rejects it with a message telling you exactly that.",
+  "//failure_class": "REQUIRED wherever docs/harness/failure-classes.json exists (away-queue rank 30). Three legal values: an existing id like \"FC-017\" (a RECURRENCE — the check for that class existed and did not fire), {\"new\": \"<one-sentence class>\"} with the matching entry added to the registry IN THIS COMMIT, or \"none\". It ships as \"none\" so this example is legal as copied — but \"none\" is a CLAIM you are making, not a default: it says this change fixed no failure of any class. Change it if it did.",
+  "//expectation": "REQUIRED wherever scripts/learning/loop.py exists (scripts/harness-gates/README.md). Write what you predict will be TRUE if this change is right, in a form that could later be OBSERVED TO BE FALSE — the post-commit hook banks it into the learning stream and someone resolves it later, which is the one thing that lets the record contradict its author. Minimum 12 printable non-whitespace characters; \"it works\" clears no bar and is refused. It was MISSING FROM THIS EXAMPLE until 2026-08-04, so the shipped, copyable record failed the gate as copied wherever the loop was adopted (independent review 2026-08-03, M1).",
+  "diff": "touches .env and scripts/harness-gates/commit_gate.py — name every risk path here (or in `files`)",
+  "files": [".env", "scripts/harness-gates/commit_gate.py"],
+  "checks": [
+    "python3 scripts/harness-gates/commit_gate_test.py — all cases pass",
+    "secret scan clean on the staged diff"
+  ],
+  "evidence": "Paste the command output or a pointer to it. Empty evidence fails the gate on purpose — a record with nothing in it is a rubber stamp.",
+  "failure_class": "none",
+  "expectation": "REPLACE THIS with your own prediction: what will be observably true if this change is right, and false if it is not.",
+  "date": "YYYY-MM-DD"
+}
