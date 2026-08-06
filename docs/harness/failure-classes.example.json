@@ -1,0 +1,46 @@
+{
+  "_readme": "EXAMPLE failure-class registry — copy this file to docs/harness/failure-classes.json to ADOPT the mechanism, then replace these entries with your own. One entry per PROVEN failure class: a dated incident, the generalization, the check that now catches the class, and the executed proof that the check can still fail. ADOPTION IS THE FILE: scripts/harness-gates/commit_gate.py demands a `failure_class` in every risk-triggering verification record only where docs/harness/failure-classes.json exists, and scripts/check-harness.py's failure-class check skips entirely without it — so nothing here is switched on until you rename the copy. The three legal values a record may carry are an existing id (a RECURRENCE: the check for that class existed and did not fire — the sharpest datum a harness can hold), {\"new\": \"<one sentence>\"} with the matching entry added to this registry IN THE SAME COMMIT, or \"none\" (a positive claim that the change fixed no failure of any class, not a default).",
+
+  "_schema": "id: FC-NNN, allocated max+1, never reused, entries never deleted (a superseded class says by what). incident: {date, what, evidence} — the concrete event, dated, with a pointer to where it is written up. class: the GENERALIZATION, one sentence, in the present tense, describing the shape rather than the instance. check: the id of the mechanism that now catches it, or null. teeth: the id of the executed proof that the check can still FAIL, or null. strategy: the name of a card in docs/strategies/ that the class taught, or null. ID NAMESPACE for check/teeth: 'check-harness:<function>' or '<suite>:<token>', where a bare suite name resolves under scripts/harness-gates/ and anything containing a '/' is a repo-relative path; the token must appear LITERALLY in that file. This is enforced, not advisory — check_failure_classes() in scripts/check-harness.py fails the build on a named check or teeth id that does not resolve, which is why every entry below says null.",
+
+  "_why_null": "check and teeth are null in ALL THREE examples on purpose, and it is the honest value rather than a placeholder. A registry entry may say null — 'no check yet' is an open item and 'no teeth yet' is an unproven one — but it may NEVER lie, and a resolvable id is exactly what this distribution cannot supply for a class it did not catch in YOUR repo. Filling these in with plausible-looking ids would ship a registry that fails check_failure_classes() the moment you adopt it, which is the copy-a-broken-example defect that docs/status/verification/example.json was fixed for. The three entries below are real, generalized failure classes drawn from this harness's own history, kept because a shape is easier to imitate than a description; rewrite them with yours.",
+
+  "entries": [
+    {
+      "id": "FC-001",
+      "incident": {
+        "date": "YYYY-MM-DD",
+        "what": "A background job ran for days reporting success while writing nothing. It was found by opening the store it was supposed to be filling, not by any signal the job produced.",
+        "evidence": "point at your postmortem, your verification record, or the commit that fixed it"
+      },
+      "class": "A subsystem reports success or health while producing nothing.",
+      "check": null,
+      "teeth": null,
+      "strategy": "poka-yoke-forcing-function"
+    },
+    {
+      "id": "FC-002",
+      "incident": {
+        "date": "YYYY-MM-DD",
+        "what": "A control was documented, reviewed and believed to be in force, and the code path that would have enforced it was keyed on a file that had never been created. Every run reported the control as satisfied.",
+        "evidence": "point at your postmortem, your verification record, or the commit that fixed it"
+      },
+      "class": "A gate is keyed on a condition that is never true, so it can never fire — and 'never fired' reads exactly like 'never needed to'.",
+      "check": null,
+      "teeth": null,
+      "strategy": "no-unfalsifiable-confirmation"
+    },
+    {
+      "id": "FC-003",
+      "incident": {
+        "date": "YYYY-MM-DD",
+        "what": "A suite exited 0 having measured nothing: the inputs it graded were absent on the machine, and its exit code could not distinguish zero findings from zero coverage.",
+        "evidence": "point at your postmortem, your verification record, or the commit that fixed it"
+      },
+      "class": "A check whose denominator is zero passes, and reads identically to a check that passed on real input.",
+      "check": null,
+      "teeth": null,
+      "strategy": "independence-verification"
+    }
+  ]
+}
