@@ -1,0 +1,23 @@
+{
+  "network": {
+    "allowedDomains": [
+      "localhost",
+      "127.0.0.1"
+    ],
+    "deniedDomains": [],
+    "allowUnixSockets": [],
+    "allowLocalBinding": false
+  },
+  "filesystem": {
+    "denyRead": [
+      "~/.ssh",
+      "~/.aws",
+      "~/.config/gh",
+      "~/.netrc"
+    ],
+    "allowWrite": [
+      "./bus"
+    ],
+    "denyWrite": []
+  }
+}

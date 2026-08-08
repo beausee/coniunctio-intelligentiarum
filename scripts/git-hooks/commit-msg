@@ -1,0 +1,19 @@
+#!/bin/sh
+# commit-msg — the verification gate at the real commit boundary (the enforcement-not-prose design note).
+#
+# WHY THIS WRAPPER IS DEFENSIVE (adopted from an audit finding):
+#   A hook that cannot find its script must NOT take the repository down with it. The previous
+#   PreToolUse wiring exited non-zero when the script was missing, and a non-zero PreToolUse
+#   blocks EVERY Bash call — a moved file locked the seat out of its own shell. Same failure
+#   class as the old `git rev-parse` hook, relocated to file existence.
+#
+#   So: if the gate is unreadable we exit 0 and let the commit through. That is the correct
+#   trade — an ABSENT gate is a known, visible gap; a gate that bricks the repo is an outage.
+#   Installation is verified separately by the PreToolUse tripwire, which is what makes the
+#   absence loud instead of silent.
+#
+# argv[1] is the path to the commit message file — that is why this is commit-msg and not
+# pre-commit: the [gate-ok: reason] override lives in the message.
+gate="$(git rev-parse --show-toplevel 2>/dev/null)/scripts/harness-gates/commit_gate.py"
+[ -r "$gate" ] || exit 0
+exec python3 "$gate" "$@"

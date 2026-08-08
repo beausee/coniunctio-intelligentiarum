@@ -1,0 +1,36 @@
+{
+  "//": "UNATTENDED ORCHESTRATOR sandbox profile (ADR 0009 Phase 5, owner-approved 2026-08-06). Used by run_unattended.py to wrap the `claude -p` session in srt FROM THE OUTSIDE, replacing the CLI's own `sandbox` settings key — which was measured on 2026-08-06 to have NO effect in `-p` mode in any scope (--settings, project, user) even in a TRUSTED workspace. Every allowWrite entry below was required to make the session functional and was proven necessary by a starved run, not guessed. Keep in sync with srt-settings.json's ceilings and with your dated platform-capability notes",
+  "//network": "api.anthropic.com is an EXTERNAL domain and therefore an owner decision (the seat profile forbids external domains outright). It is unavoidable here: an unattended ORCHESTRATOR is a Claude Code session and cannot function without the API. localhost is kept for local MCP/LM Studio; reaching it requires clearing no_proxy so loopback goes THROUGH srt's allowlist proxy rather than around it (F15).",
+  "//filesystem": "allowWrite is repo + three runtime paths the Bash tool cannot start without, each added only after a MEASURED starvation named it — never guessed. (1) ~/.claude/session-env. (2) the uid-suffixed /private/tmp/claude-{UID} session root (the {UID} token is expanded by the launcher at every run — a literal uid is a machine fingerprint). (3) /private/tmp/claude-*-cwd — the per-session scratch cwd the Bash tool creates; without it zsh dies at startup with 'operation not permitted: /tmp/claude-<hex>-cwd' and every shell call fails, which reads as false containment (the F16 lesson about blocks that are not sandbox blocks). The glob is deliberately narrow and was proven discriminating live on 2026-08-06: /tmp/claude-abcd-cwd is granted while /tmp/evil-not-claude and $HOME both stay BLOCKED — so this is not a grant of /private/tmp. NOTE the other deliberate narrowness: ~/.claude/session-env is granted, NOT ~/.claude — so a sandboxed session still cannot rewrite settings.json or the hook wiring that gates it.",
+  "network": {
+    "allowedDomains": [
+      "api.anthropic.com",
+      "localhost",
+      "127.0.0.1"
+    ],
+    "deniedDomains": [],
+    "allowUnixSockets": [],
+    "allowLocalBinding": false
+  },
+  "filesystem": {
+    "denyRead": [
+      "~/.ssh",
+      "~/.aws",
+      "~/.config/gh",
+      "~/.netrc"
+    ],
+    "allowWrite": [
+      ".",
+      "~/.claude/session-env",
+      "/private/tmp/claude-{UID}",
+      "/private/tmp/claude-*-cwd"
+    ],
+    "//denyWrite": "The wiring that GATES this session must be outside its own write set (hardening case). .claude and scripts/loop hold the profile, the launcher and the hook config. .git/config and .git/hooks were added 2026-08-06 by the security gate: core.hooksPath — the switch that ACTIVATES the commit gate — lives in .git/config, so a sandboxed session could repoint it and disable the gate meant to constrain it, and .git/hooks is where it would then install its own. Proven live: before, `touch .git/AOL-REDTEAM` succeeded. NOTE the deliberate narrowness — the rest of .git stays writable because a drain session must be able to COMMIT; verified that with these two denied, `git add` + `git commit` still succeed in an existing repo. KNOWN LIMIT: `git init` needs to create both paths, so a sandboxed session cannot initialise a NEW repo. That is acceptable — the unattended orchestrator runs with cwd pinned to an existing repo.",
+    "denyWrite": [
+      ".claude",
+      "scripts/loop",
+      ".git/config",
+      ".git/hooks"
+    ]
+  }
+}

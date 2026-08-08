@@ -1,0 +1,224 @@
+{
+ "_readme": "PROJECT VALUES for scripts/qas/verify.py (the mechanical done-verifier) and scripts/qas/run_suites.py (the parallel runner). Both scripts are harness MECHANISM and are shared; THIS file is a project value — yours to edit, and a template sync must never overwrite it. validation = the suites that must exit 0 before 'done' may be claimed IN YOUR PROJECT: the list below covers every suite shipped in this repository so the verifier works out of the box — REPLACE/EXTEND it with your project's own build, test and lint commands. golden_command: your AI-pipeline golden suite, run when a change touches ai_paths (null + touched paths => NEEDS-OWNER, honestly). not_applicable: checks that genuinely do not apply (e.g. 'ui' for a project with no client app).",
+ "_validation_provenance": "Every command below was executed from a freshly built copy of this distribution and observed to exit 0 before being written here. READ THAT CLAIM NARROWLY — it is the weaker half of what matters. Observing exit 0 proves a command RUNS; it cannot distinguish 'verified' from 'verified nothing', which is the failure mode docs/strategies/no-unfalsifiable-confirmation.md (shipped here) exists to name. So the stronger half, checked case by case: twenty of the twenty-one entries are mutation or behaviour suites carrying their own teeth — each breaks its subject on purpose and asserts a case goes red — and their case COUNTS were read, not just their exit codes. The one exception (secret-scan) is different and is called out in its own note.",
+ "_isolation": "Each entry declares `isolation` for scripts/qas/run_suites.py, which runs the independent suites concurrently. hermetic = touches only temp dirs and its own scratch files, so it may run beside others. exclusive = mutates shared state in the real tree, so it must run ALONE. A suite that declares NOTHING is run alone (fail-safe), so omitting the key costs speed and never correctness — but every entry here declares one, and run_suites_test.py's R8b asserts exactly that against this file. Two entries are exclusive: the prompt-guard mutation suite writes a mutant module into scripts/prompt-guard/, and secret-scan asks git for the tracked set. The runner ALSO force-classifies known tree-mutating scripts by command target regardless of what this file claims, so a rename here cannot disarm it.",
+ "_git_repo_required": "TWO entries need this tree to be a GIT REPOSITORY with tracked files, which a freshly unpacked download is not: `secret-scan` (it scans the tracked set) and `run_suites_test` (four of its cases build real git repos, and its R26 case invokes verify.py, which finds the repo root via git). Run `git init && git add -A && git commit -m init` first, or those entries fail for a reason that has nothing to do with your code.",
+ "_check_harness_denominator": "HONEST NOTE on the 'check-harness --registries-only' entry: in THIS distribution it is close to a no-op, and it will stay that way until you adopt the patterns it checks. Of its reported lines, most short-circuit on inputs the distribution deliberately does not ship, one is switched off by the flag itself, and one has real teeth — there is no model-roles.json (only the .example), no docs/harness/rule-owners.json, no docs/decisions/, no adopted failure-class registry (only failure-classes.example.json, which the check does not read until you rename it), no away-queue, no wired learning vault — and each one prints a '✓ … (or not adopted — skipped)' line that reads exactly like a pass. Demonstrated: planting a citation of a non-existent decision record AND a hardcoded model id into a scanned file changes nothing, verdict PASS, exit 0. Exactly one check has a live denominator here — the verdict-vocabulary drift check — and it does have teeth (renaming a verdict in scripts/qas/verify.py turns it red). It is listed first because it becomes genuinely load-bearing as you adopt those patterns, not because it is proving much on day one.",
+ "_deliberately_absent": "TWO different absence sets, stated separately because conflating them is how this key kept miscounting itself (one draft said 'two' when it was seven; the correction said 'seven' when it was six, having counted the secret scanner as an exclusion in the same breath as adding it to validation). Both counts below were verified programmatically against the built artifact, not read off a list.\n\nSET A — SIX suites the canonical harness runs that are NOT IN THIS DISTRIBUTION AT ALL, so they cannot be listed: rule_owners_test.py and failure_classes_test.py (they assert against docs/harness/rule-owners.json and docs/harness/failure-classes.json, registries that are project HISTORY and do not ship), a cross-project adoption suite (it asserts against another repository's audit reports), the replay runner's suite under scripts/harness-evals/ (no corpus here to replay), and the two suites under scripts/local-llm/ (that layer is not part of this distribution). Their absence is why the canonical's own config has 28 entries and this one has 21: 21 listed + 6 absent + 1 shipped-but-excluded = 28.\n\nSET B — SIX commands that DO ship and are deliberately not in the list. (1) scripts/prompt-guard/real_shapes_test.py measures the guard against the credential files of the machine it runs on (secrets/, .env). With no such files it prints 'no parseable credential assignments found' and exits 0 — a pass that measured NOTHING, because zero findings and zero coverage are indistinguishable in its exit code. Add it once your project has real credential files, and read its printed denominator, not its exit status. This is the one entry counted in BOTH arithmetic lines above. (2) 'prompt_guard.py selftest' — a smoke check that mutation_test.py supersedes; omitted as redundant, not as unproven. (3) scripts/prompt-guard/bench.py — a 1,800-case measurement tool, not a pass/fail gate. (4,5,6) scripts/bus/verify_roundtrip.py, scripts/bus/verify_cross_project.py, scripts/commons/verify_commons_mcp.py — acceptance harnesses that need the 'mcp' package and a live endpoint; they raise ModuleNotFoundError without it, so they are run by hand once that is set up rather than by the done-verifier.\n\nNOT IN EITHER SET, because they are TOOLS rather than checks: scripts/learning/{loop,curate,watch}.py, scripts/qas/run_suites.py, scripts/prompt-guard/prompt_guard.py, learning-system/rag.py, scripts/harness-gates/write_evaluator_manifest.py. Each has a suite in the list above; none is itself a pass/fail command. · Release 6 excluded the cloud-capture suite because its subject (the SessionEnd hook shim) did not ship; RELEASE 7 SHIPS BOTH, closing that exclusion — the count above already reflects it.",
+ "validation": [
+  {
+   "//": "Structural check first, in --registries-only mode: the full check-harness.py also scans for unfilled template placeholders, which an unadopted tree legitimately fails by design. Every other check runs and skips gracefully over whatever this project has not adopted yet.",
+   "name": "check-harness --registries-only",
+   "cmd": [
+    "python3",
+    "scripts/check-harness.py",
+    "--registries-only"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The enforcement layer: the verification, commit and pre-push gates. commit-gate is the slowest suite here (~43s observed — it builds a throwaway git repo per case), hence the wide timeout. Timeouts are ~3-5x observed wall time so a slow machine cannot manufacture a red.",
+   "name": "gate",
+   "cmd": [
+    "python3",
+    "scripts/harness-gates/gate_test.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "name": "commit-gate",
+   "cmd": [
+    "python3",
+    "scripts/harness-gates/commit_gate_test.py"
+   ],
+   "timeout": 300,
+   "isolation": "hermetic"
+  },
+  {
+   "name": "push-gate",
+   "cmd": [
+    "python3",
+    "scripts/harness-gates/push_gate_test.py"
+   ],
+   "timeout": 180,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The evaluator tripwire: does this session's copy of the checkers still match a reference the session itself cannot move? ~47s observed — it builds a real bare remote per case. The code it covers shipped in an earlier release with no suite at all.",
+   "name": "evaluator-tripwire",
+   "cmd": [
+    "python3",
+    "scripts/harness-gates/evaluator_tripwire_test.py"
+   ],
+   "timeout": 240,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "Registry and vocabulary integrity — the tables the gates above read. If these rot, every gate reports on a corpus nobody checked.",
+   "name": "verdict-vocab",
+   "cmd": [
+    "python3",
+    "scripts/harness-gates/verdict_vocab_test.py"
+   ],
+   "timeout": 60,
+   "isolation": "hermetic"
+  },
+  {
+   "name": "away-queue",
+   "cmd": [
+    "python3",
+    "scripts/harness-gates/away_queue_test.py"
+   ],
+   "timeout": 60,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "Executed teeth for three of check-harness.py's own checks: each mutation proves the check can still FAIL. Who verifies the verifier.",
+   "name": "check-teeth",
+   "cmd": [
+    "python3",
+    "scripts/harness-gates/check_teeth_test.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The loop layer: the done-verifier's own mutation suite, plus structured traces. verify_test.py is listed deliberately and is never recursive — it drives verify.py only inside throwaway temp repos whose config runs a no-op.",
+   "name": "qas-verify-self",
+   "cmd": [
+    "python3",
+    "scripts/qas/verify_test.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "name": "trace",
+   "cmd": [
+    "python3",
+    "scripts/trace/trace_test.py"
+   ],
+   "timeout": 60,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The PARALLEL RUNNER's own mutation suite. It must be here: run_suites.py decides which evidence runs, so an untested scheduler could silently drop a suite and leave the whole set looking green. Its R8/R8b cases assert against THIS file — that every entry is well-formed, that every entry declares its isolation, and that the one shipped tree-mutating suite resolves to exclusive — so editing this file without re-running it is how the two drift apart. NEEDS A GIT REPO (see _git_repo_required).",
+   "name": "run_suites_test",
+   "cmd": [
+    "python3",
+    "scripts/qas/run_suites_test.py"
+   ],
+   "timeout": 300,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The learning loop's event store. SQLite rather than more JSON for exactly one reason — a database refuses bad rows at write time — so the schema's CHECK constraints ARE the feature, and a suite that only inserted a happy row would pass against a schema with every constraint deleted. The suite asserts its own case COUNT, so a crash mid-run costs a visible failure instead of silently shrinking coverage.",
+   "name": "learning_loop_test",
+   "cmd": [
+    "python3",
+    "scripts/learning/loop_test.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "Curator + Watcher. Two properties carry the design and both fail SILENTLY, so both have a case: the curator must APPEND and never rewrite, and the watcher must WRITE NOTHING it reads (a watcher that can edit what it measures is measuring itself). It copies docs/harness/failure-classes.example.json into a temp store to exercise real entry shapes, and re-hashes that file at the end to prove it was never a write target.",
+   "name": "curate_watch_test",
+   "cmd": [
+    "python3",
+    "scripts/learning/curate_watch_test.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "Message bus and knowledge commons cores — the multi-seat transport.",
+   "name": "bus-core",
+   "cmd": [
+    "python3",
+    "scripts/bus/test_core.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "name": "commons-core",
+   "cmd": [
+    "python3",
+    "scripts/commons/test_core.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "Pre-send secret guard: mutation_test proves each redaction rule can still fail. EXCLUSIVE because it writes a mutant module into scripts/prompt-guard/ and unlinks it — a suite reading that directory beside it would read a deliberately broken tree. The NAME matters as well as the command: run_suites_test's R8 case looks this entry up by name to prove the live config really does classify the one dangerous shipped suite as exclusive. See _deliberately_absent for the guard commands that are not here.",
+   "name": "prompt_guard_mutation_test",
+   "cmd": [
+    "python3",
+    "scripts/prompt-guard/mutation_test.py"
+   ],
+   "timeout": 60,
+   "isolation": "exclusive"
+  },
+  {
+   "//": "The commit/push-boundary secret scanner, in audit mode over every tracked file. SECURITY.md names it as a control and two shipped git hooks invoke it, yet it once shipped with no suite and no entry here — a control nothing exercised. It still has no mutation suite, so this entry is a LIVE-FIRE check rather than a proof of teeth: it exits 0 on a clean tree and 1 on a planted credential, both verified. EXCLUSIVE because it asks git about the whole tracked set, which any suite writing a tracked file would change underneath it. Requires a git repo with tracked files (see _git_repo_required).",
+   "name": "secret-scan",
+   "cmd": [
+    "bash",
+    "scripts/secret-scan.sh",
+    "tracked"
+   ],
+   "timeout": 120,
+   "isolation": "exclusive"
+  },
+  {
+   "//": "The Reflector distillation pipeline: schema walls (off-shape rejected), quarantine-only write targets, never-self-applied Lexicon proposals — all provable with no model and no vault (the relay is stubbed at the import seam).",
+   "name": "distill",
+   "cmd": [
+    "python3",
+    "learning-system/distill_test.py"
+   ],
+   "timeout": 120,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The recall path's untrusted-content fence + retrieval budgets + neutral role profiles. Registry-registration and eval-record checks skip gracefully where those artifacts are absent (canonical-harness / per-project material) — the suite says so rather than failing.",
+   "name": "rag-recall",
+   "cmd": [
+    "python3",
+    "learning-system/rag_test.py"
+   ],
+   "timeout": 180,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The transcript-capture engine's suite — ships from 0.9.0 together with its subject, the SessionEnd hook shim (its 0.8.0 deliberate absence is thereby closed).",
+   "name": "cloud-capture",
+   "cmd": [
+    "python3",
+    "learning-system/cloud_capture_test.py"
+   ],
+   "timeout": 180,
+   "isolation": "hermetic"
+  },
+  {
+   "//": "The loop layer's mutation suite: profile validation ceilings, merge-scope refusal, multi-path escape-cell verdicts, injection-record gate, credential-env stripping. Skips its launcher-CLI block visibly when srt/claude are absent (the launcher refusing IS its contract). NOTE: writes docs/status/loop/injection-selftest.json — the record the launcher requires; running this suite is the unattended on-ramp.",
+   "name": "loop-sandbox",
+   "cmd": [
+    "python3",
+    "scripts/loop/loop_sandbox_test.py"
+   ],
+   "timeout": 300,
+   "isolation": "exclusive"
+  }
+ ],
+ "golden_command": null,
+ "ai_paths": [],
+ "not_applicable": [
+  "ui"
+ ],
+ "record_max_age_days": 3,
+ "significant_files": 6
+}

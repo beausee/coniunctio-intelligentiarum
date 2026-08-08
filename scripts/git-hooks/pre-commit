@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# pre-commit — secret tripwire. This dir is the repo's core.hooksPath (activate once per
+# clone: `git config core.hooksPath scripts/git-hooks` — one command covers all hooks here).
+# Blocks a commit whose staged diff contains a high-confidence secret or a blocked
+# secrets filename. Scanner + policy: scripts/secret-scan.sh + SECURITY.md.
+# A hook that cannot find its scanner must NOT take the repository down with it (same defensive
+# contract as commit-msg): an absent scanner is a known, visible gap — warned, never a bricked
+# commit. Caught by the 2026-07-26 publication audit (M6).
+scan="$(git rev-parse --show-toplevel)/scripts/secret-scan.sh"
+if [ ! -x "$scan" ]; then
+  echo "⚠️  secret-scan.sh missing/unreadable — secret tripwire NOT active for this commit" >&2
+  exit 0
+fi
+exec "$scan" staged

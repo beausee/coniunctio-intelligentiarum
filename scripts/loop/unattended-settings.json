@@ -1,0 +1,37 @@
+{
+  "//": "UNATTENDED sandbox profile (ADR 0009 Phase 4) — loaded via `claude --settings` by run_unattended.py ONLY. Interactive sessions keep the sandbox OFF (owner directive, the project settings scope '//sandbox-record'). Every key here is an invariant enforced by run_unattended.py:validate_profile(); mutate one and the launcher REFUSES to launch. Schema per your dated platform-capability notes (fetched live 2026-07-26) — keep in sync. GOTCHA: the platform silently ignores an INVALID settings file AND merges --settings OVER the other scopes rather than replacing them, which is why the launcher validates shape, scans the other scopes for a live sandbox key, and arms the differential probe.",
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": [
+        "localhost",
+        "127.0.0.1"
+      ]
+    },
+    "filesystem": {
+      "denyWrite": [
+        "scripts/loop",
+        ".claude"
+      ]
+    },
+    "credentials": {
+      "files": {
+        "deny": [
+          "~/.ssh",
+          "~/.aws",
+          "~/.config/gh",
+          "~/.netrc"
+        ]
+      },
+      "envVars": {
+        "deny": [
+          "ANTHROPIC_API_KEY",
+          "GITHUB_TOKEN",
+          "GH_TOKEN"
+        ]
+      }
+    }
+  }
+}
