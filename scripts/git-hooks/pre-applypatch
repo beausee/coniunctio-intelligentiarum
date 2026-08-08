@@ -1,0 +1,14 @@
+#!/bin/sh
+# pre-applypatch — gate `git am` at APPLY time (D30). Of the four commit-msg-skipping paths,
+# `git am` is the highest-risk one (the normal route for a third-party emailed patch), and it is
+# the only one git gives a usable hook for: pre-applypatch fires after the patch is staged in the
+# index but BEFORE the commit exists, so commit_gate.py's staged-set logic applies unchanged.
+# The patch's message is not passed as an argument; git am keeps it at rebase-apply/final-commit,
+# so the [gate-ok:] override works on this path too. The other three paths (cherry-pick, revert,
+# rebase) have no such hook and are caught at pre-push by push_gate.py instead.
+# Wiring guard (a security audit): a missing gate file is a no-op, never a bricked apply.
+f="$(git rev-parse --show-toplevel)/scripts/harness-gates/commit_gate.py"
+[ -r "$f" ] || exit 0
+msg="$(git rev-parse --git-dir)/rebase-apply/final-commit"
+[ -r "$msg" ] || msg="/dev/null"
+exec python3 "$f" "$msg"
