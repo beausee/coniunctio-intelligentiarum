@@ -43,3 +43,12 @@ data deletion / retention · anything touching sensitive data.
 Document code so a new collaborator (or future-you in 9 months) can understand and safely change it:
 file/module headers, the public surface (intent, params, side effects, failure modes), and the *why* +
 gotchas. Keep comments in sync with the code in the same edit.
+
+
+## Code Review Rules
+
+Codex `/review` and the Codex cloud reviewer read review rules only from this section (https://developers.openai.com/blog/custom-code-review-rules-for-codex).
+
+Full protocol: [`REVIEW.md`](REVIEW.md). Follow its severity tags (**Important**, **Nit**, **Pre-existing**), Auditor line, Challenger seat, and Project-specific risk/sensitive paths. Bots are advisory and never block merge by themselves.
+
+Never put a bare at-mention of the GitHub login `codex` in a PR title, description, template or agent-written PR body — the connector treats it as a task. Request a Codex security review only as a PR comment on a risk PR in a repo that has a Codex cloud environment; elsewhere write "Codex security review".
