@@ -47,8 +47,24 @@ gotchas. Keep comments in sync with the code in the same edit.
 
 ## Code Review Rules
 
-Codex `/review` and the Codex cloud reviewer read review rules only from this section (https://developers.openai.com/blog/custom-code-review-rules-for-codex).
+Codex `/review` and the Codex cloud reviewer read review rules only from this section
+(https://developers.openai.com/blog/custom-code-review-rules-for-codex).
 
-Full protocol: [`REVIEW.md`](REVIEW.md). Follow its severity tags (**Important**, **Nit**, **Pre-existing**), Auditor line, Challenger seat, and Project-specific risk/sensitive paths. Bots are advisory and never block merge by themselves.
+Full protocol: [`REVIEW.md`](REVIEW.md). Follow its severity tags (**Important**, **Nit**,
+**Pre-existing**), Auditor line, Challenger seat, and tiered policy. Bots are advisory and
+never block merge by themselves.
 
-Never put a bare at-mention of the GitHub login `codex` in a PR title, description, template or agent-written PR body — the connector treats it as a task. Request a Codex security review only as a PR comment on a risk PR in a repo that has a Codex cloud environment; elsewhere write "Codex security review".
+Open [`REVIEW.md`](REVIEW.md) and enforce its **## Project-specific** section (sensitive paths,
+risk paths, conventions) as part of these rules even though that content is not copied here.
+
+Severity map for Codex priorities: **Important** = P0, P1, and any P2 that reports a
+behavior-changing defect (incorrect behavior, broken invariant, data loss, security exposure);
+**Nit** = style-only P2 and P3.
+
+Never put a bare at-mention of the GitHub login `codex` in a PR title, description, template or
+agent-written PR body — the connector treats it as a task. On a risk PR: request a Codex security
+review only as a PR comment when the repo has a Codex cloud environment; otherwise the reviewer
+seat (not the author) runs a local security-focused review — `codex review --base <base>`, or the
+`sol-loop` skill with an explicit security focus, or the `council` skill with security as the
+stated focus — from a provider other than the PR author's, and quotes the command and output in
+the PR.
